@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: linkplease_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres_password
+      POSTGRES_DB: linkplease
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d linkplease"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    container_name: linkplease_web
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres_password@db:5432/linkplease
+      PSEUDOGRAM_BASE_URL: https://pseudogram-api.onrender.com
+      PSEUDOGRAM_API_KEY: test_api_key_secret
+      WEBHOOK_SECRET: test_api_key_secret
+      MAX_DM_ATTEMPTS: 5
+      LOG_LEVEL: INFO
+      PORT: 8000
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
